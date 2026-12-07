@@ -43,32 +43,59 @@ function HC_DetectClientMods()
 	return HC_ClientMods
 end
 
+local function HC_NormalizeIconPath(tex)
+	if type(tex) ~= "string" or tex == "" then return nil end
+	if string.find(tex, "\\", 1, true) then
+		return tex
+	end
+	return "Interface\\Icons\\" .. tex
+end
+
 -- Resolve an item icon texture path safely using static DB icon first,
--- then GetItemInfo (stock/ClassicAPI), then Nampower GetItemStats + GetItemIconTexture.
+-- then GetItemInfo (stock/ClassicAPI), then Nampower GetItemStatsField/GetItemStats + GetItemIconTexture.
 function HC_ResolveItemIcon(itemId, staticIcon)
-	if type(staticIcon) == "string" and staticIcon ~= "" then
-		if string.find(staticIcon, "\\", 1, true) then
-			return staticIcon
-		end
-		return "Interface\\Icons\\" .. staticIcon
+	local normStatic = HC_NormalizeIconPath(staticIcon)
+	if normStatic then
+		return normStatic
 	end
 
 	local id = tonumber(itemId)
 	if not id then return "Interface\\Icons\\INV_Misc_QuestionMark" end
 
-	if type(GetItemInfo) == "function" then
-		local _, _, _, _, _, _, _, _, tex = GetItemInfo(id)
-		if type(tex) == "string" and tex ~= "" then
-			return tex
+	if HC_ClientMods.classicAPI and type(C_Item) == "table" and type(C_Item.GetItemInfoInstant) == "function" then
+		local okC, _, _, _, _, iconTex = pcall(C_Item.GetItemInfoInstant, id)
+		local normC = okC and HC_NormalizeIconPath(iconTex) or nil
+		if normC then
+			return normC
 		end
 	end
 
-	if HC_ClientMods.nampower and type(GetItemStats) == "function" and type(GetItemIconTexture) == "function" then
-		local ok, stats = pcall(GetItemStats, id, 1)
-		if ok and type(stats) == "table" and stats.displayInfoId then
-			local ok2, tex = pcall(GetItemIconTexture, stats.displayInfoId)
-			if ok2 and type(tex) == "string" and tex ~= "" then
-				return tex
+	if type(GetItemInfo) == "function" then
+		local _, _, _, _, _, _, _, _, tex = GetItemInfo(id)
+		local normG = HC_NormalizeIconPath(tex)
+		if normG then
+			return normG
+		end
+	end
+
+	if HC_ClientMods.nampower and type(GetItemIconTexture) == "function" then
+		local displayId = nil
+		if type(GetItemStatsField) == "function" then
+			local okF, val = pcall(GetItemStatsField, id, "displayInfoID")
+			if okF and type(val) == "number" and val > 0 then
+				displayId = val
+			end
+		elseif type(GetItemStats) == "function" then
+			local ok, stats = pcall(GetItemStats, id, 1)
+			if ok and type(stats) == "table" then
+				displayId = stats.displayInfoID or stats.displayInfoId
+			end
+		end
+		if displayId and displayId > 0 then
+			local ok2, tex = pcall(GetItemIconTexture, displayId)
+			local normNp = ok2 and HC_NormalizeIconPath(tex) or nil
+			if normNp then
+				return normNp
 			end
 		end
 	end
@@ -77,13 +104,11 @@ function HC_ResolveItemIcon(itemId, staticIcon)
 end
 
 -- Resolve a spell icon texture path safely using static DB icon first,
--- then SuperWoW SpellInfo, then Nampower GetSpellRec + GetSpellIconTexture.
+-- then SuperWoW SpellInfo, then Nampower GetSpellRecField/GetSpellRec + GetSpellIconTexture.
 function HC_ResolveSpellIcon(spellId, staticIcon)
-	if type(staticIcon) == "string" and staticIcon ~= "" then
-		if string.find(staticIcon, "\\", 1, true) then
-			return staticIcon
-		end
-		return "Interface\\Icons\\" .. staticIcon
+	local normStatic = HC_NormalizeIconPath(staticIcon)
+	if normStatic then
+		return normStatic
 	end
 
 	local id = tonumber(spellId)
@@ -91,17 +116,30 @@ function HC_ResolveSpellIcon(spellId, staticIcon)
 
 	if HC_ClientMods.superwow and type(SpellInfo) == "function" then
 		local ok, _, _, tex = pcall(SpellInfo, id)
-		if ok and type(tex) == "string" and tex ~= "" then
-			return tex
+		local normSw = ok and HC_NormalizeIconPath(tex) or nil
+		if normSw then
+			return normSw
 		end
 	end
 
-	if HC_ClientMods.nampower and type(GetSpellRec) == "function" and type(GetSpellIconTexture) == "function" then
-		local ok, rec = pcall(GetSpellRec, id, 1)
-		if ok and type(rec) == "table" and rec.spellIconID then
-			local ok2, tex = pcall(GetSpellIconTexture, rec.spellIconID)
-			if ok2 and type(tex) == "string" and tex ~= "" then
-				return tex
+	if HC_ClientMods.nampower and type(GetSpellIconTexture) == "function" then
+		local iconId = nil
+		if type(GetSpellRecField) == "function" then
+			local okF, val = pcall(GetSpellRecField, id, "spellIconID")
+			if okF and type(val) == "number" and val > 0 then
+				iconId = val
+			end
+		elseif type(GetSpellRec) == "function" then
+			local ok, rec = pcall(GetSpellRec, id, 1)
+			if ok and type(rec) == "table" then
+				iconId = rec.spellIconID
+			end
+		end
+		if iconId and iconId > 0 then
+			local ok2, tex = pcall(GetSpellIconTexture, iconId)
+			local normNp = ok2 and HC_NormalizeIconPath(tex) or nil
+			if normNp then
+				return normNp
 			end
 		end
 	end
@@ -165,6 +203,7 @@ function HC_GetTargetInfo()
 		family = UnitCreatureFamily and UnitCreatureFamily("target") or nil,
 		classification = UnitClassification and UnitClassification("target") or nil,
 		guid = nil,
+		creatureId = nil,
 		displayId = nil,
 		nativeDisplayId = nil,
 		distance = nil,
@@ -173,9 +212,18 @@ function HC_GetTargetInfo()
 	if HC_ClientMods.nampower and type(GetUnitGUID) == "function" then
 		local ok, guid = pcall(GetUnitGUID, "target")
 		if ok and guid then info.guid = guid end
+	elseif HC_ClientMods.classicAPI and type(UnitGUID) == "function" then
+		local ok, guid = pcall(UnitGUID, "target")
+		if ok and guid then info.guid = guid end
 	elseif HC_ClientMods.superwow then
 		local _, guid = UnitExists("target")
 		if guid then info.guid = guid end
+	end
+	if info.guid and HC_ClientMods.classicAPI and type(C_CreatureInfo) == "table" and type(C_CreatureInfo.GetCreatureID) == "function" then
+		local okCid, cid = pcall(C_CreatureInfo.GetCreatureID, info.guid)
+		if okCid and tonumber(cid) then
+			info.creatureId = tonumber(cid)
+		end
 	end
 	if HC_ClientMods.vanillaHelpers and type(UnitDisplayInfo) == "function" then
 		local ok, disp, nativeDisp = pcall(UnitDisplayInfo, "target")

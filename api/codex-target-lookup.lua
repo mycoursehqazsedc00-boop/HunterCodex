@@ -44,10 +44,22 @@ function HC_LookupTargetInCodex()
 		HC_Trace("TARGET", "Lookup: " .. tostring(info.name) .. " (lvl " .. tostring(info.level) .. ")")
 	end
 
-	local beastId, beast = HC_FindBeastByName(info.name)
+	local beastId, beast = nil, nil
 	local npcId, npc = nil, nil
-	if not beastId then
-		npcId, npc = HC_FindVendorByName(info.name)
+	if info.creatureId then
+		if type(MTH_DS_Beasts) == "table" and MTH_DS_Beasts[info.creatureId] then
+			beastId = info.creatureId
+			beast = MTH_DS_Beasts[info.creatureId]
+		elseif type(MTH_DS_Vendors) == "table" and MTH_DS_Vendors[info.creatureId] then
+			npcId = info.creatureId
+			npc = MTH_DS_Vendors[info.creatureId]
+		end
+	end
+	if not beastId and not npcId then
+		beastId, beast = HC_FindBeastByName(info.name)
+		if not beastId then
+			npcId, npc = HC_FindVendorByName(info.name)
+		end
 	end
 
 	-- Open HunterBook if closed
