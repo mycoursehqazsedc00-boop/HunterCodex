@@ -13,6 +13,7 @@ HC_ClientMods = HC_ClientMods or {
 	superwow = false,
 	superwowVersion = nil,
 	unitxp = false,
+	unitxpVersion = nil,
 	vanillaHelpers = false,
 }
 
@@ -34,6 +35,12 @@ function HC_DetectClientMods()
 	if type(UnitXP) == "function" then
 		local ok = pcall(UnitXP, "nop", "nop")
 		HC_ClientMods.unitxp = ok and true or false
+		if HC_ClientMods.unitxp then
+			local okTag, tag = pcall(UnitXP, "version", "tag")
+			if okTag and type(tag) == "string" and tag ~= "" then
+				HC_ClientMods.unitxpVersion = tag
+			end
+		end
 	else
 		HC_ClientMods.unitxp = false
 	end
@@ -190,6 +197,19 @@ function HC_GetLiveSpellInfo(spellId)
 		end
 	end
 	return out
+end
+
+-- Query nearest visible creature distance in yards using ClassicAPI ClosestUnitPosition.
+function HC_GetClosestCreatureDistance(creatureId)
+	local id = tonumber(creatureId)
+	if not id or not HC_ClientMods.classicAPI or type(ClosestUnitPosition) ~= "function" then
+		return nil
+	end
+	local ok, x, y, dist = pcall(ClosestUnitPosition, id)
+	if ok and x and tonumber(dist) then
+		return tonumber(dist)
+	end
+	return nil
 end
 
 -- Inspect current target using stock API + optional SuperWoW/Nampower/VanillaHelpers/UnitXP SP3.

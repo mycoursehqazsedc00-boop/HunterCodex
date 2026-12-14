@@ -5,10 +5,10 @@
 ## Client Mods Used
 | Mod | Purpose in this addon | Required? |
 |---|---|---|
-| **ClassicAPI** | Detected at `PLAYER_LOGIN` (`CLASSIC_API_VERSION`) for diagnostics and optional `GetItemInfo` icon resolution | Optional |
-| **Nampower** | Optional fallback icon resolution (`GetItemStats`, `GetItemIconTexture`, `GetSpellRec`, `GetSpellIconTexture`, `copy=1`), live server item stats, and target GUID (`GetUnitGUID`) | Optional |
+| **ClassicAPI** | Detected at `PLAYER_LOGIN` (`CLASSIC_API_VERSION`); synchronous item icons (`C_Item.GetItemInfoInstant`), exact target NPC ID lookup (`C_CreatureInfo.GetCreatureID`), read-only detail copy box (`EditBox:SetReadOnly`), nearest visible unit distance (`ClosestUnitPosition`), and `GameTooltip:SetItemByID` / `GetItemInfo` fallback | Optional |
+| **Nampower** | Optional fallback icon resolution (`GetItemStatsField`, `GetItemStats`, `GetItemIconTexture`, `GetSpellRec`, `GetSpellIconTexture`, `copy=1`), live server item/spell stats, and target GUID (`GetUnitGUID`) | Optional |
 | **SuperWoW** | Optional fallback spell icon resolution (`SpellInfo`), live spell data, and target GUID (`UnitExists`) | Optional |
-| **UnitXP SP3** | Optional target distance & Line-of-Sight telemetry (`UnitXP("distanceBetween" / "inSight")`) | Optional |
+| **UnitXP SP3** | Optional target distance & Line-of-Sight telemetry (`UnitXP("distanceBetween" / "inSight")`) + version tag (`UnitXP("version", "tag")`) | Optional |
 | **VanillaHelpers** | Optional live target `nativeDisplayID` inspection (`UnitDisplayInfo`) for 3D previewing unindexed creatures/NPCs | Optional |
 
 The addon runs in pure **Vanilla Lua 5.0** mode and works without any optional client DLL mods installed.

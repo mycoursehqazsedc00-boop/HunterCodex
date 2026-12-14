@@ -40,7 +40,7 @@ function HC_PrintClientMods()
 	HC_Print("  ClassicAPI:     " .. (m.classicAPI and ("YES (" .. tostring(m.classicAPIVersion) .. ")") or "NO (Vanilla Lua 5.0 fallback)"))
 	HC_Print("  Nampower:       " .. (m.nampower and ("YES (v" .. tostring(m.nampowerVersion) .. ")") or "NO"))
 	HC_Print("  SuperWoW:       " .. (m.superwow and ("YES (" .. tostring(m.superwowVersion) .. ")") or "NO"))
-	HC_Print("  UnitXP SP3:     " .. (m.unitxp and "YES" or "NO"))
+	HC_Print("  UnitXP SP3:     " .. (m.unitxp and ("YES" .. (m.unitxpVersion and (" (" .. tostring(m.unitxpVersion) .. ")") or "")) or "NO"))
 	HC_Print("  VanillaHelpers: " .. (m.vanillaHelpers and "YES" or "NO"))
 end
 

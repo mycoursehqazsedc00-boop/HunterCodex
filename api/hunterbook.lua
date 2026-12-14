@@ -780,7 +780,11 @@ local function MTH_BOOK_ShowItemTooltip(anchorFrame, itemId)
 		MTH_PrimeItemCache(id)
 	end
 	GameTooltip:SetOwner(anchorFrame or UIParent, "ANCHOR_CURSOR")
-	GameTooltip:SetHyperlink("item:" .. tostring(id) .. ":0:0:0")
+	if type(GameTooltip.SetItemByID) == "function" then
+		GameTooltip:SetItemByID(id)
+	else
+		GameTooltip:SetHyperlink("item:" .. tostring(id) .. ":0:0:0")
+	end
 	GameTooltip:Show()
 end
 
@@ -3509,6 +3513,9 @@ function MTH_BOOK_ConfigureReadOnlyEditBox(detail)
 		end)
 		detail:SetScript("OnEscapePressed", function() this:ClearFocus() end)
 		detail:SetScript("OnEnterPressed", function() this:ClearFocus() end)
+		if type(detail.SetReadOnly) == "function" then
+			detail:SetReadOnly(true)
+		end
 	end
 	detail._mthLockedText = detail:GetText() or ""
 end
@@ -3572,6 +3579,12 @@ function MTH_BOOK_UpdateDetail()
 		MTH_BOOK_AddDetailKV(lines, "React", MTH_BOOK_GetNPCReactBucket(npc.fac))
 		MTH_BOOK_AddDetailKV(lines, "Function", functionSummary)
 		MTH_BOOK_AddDetailKV(lines, "Level", npc.lvl or "?")
+		if type(HC_GetClosestCreatureDistance) == "function" then
+			local dist = HC_GetClosestCreatureDistance(npcId)
+			if dist then
+				MTH_BOOK_AddDetailKV(lines, "Nearest", string.format("%.1f yd", dist))
+			end
+		end
 
 		MTH_BOOK_AddDetailSection(lines, "Location")
 		MTH_BOOK_AddDetailKV(lines, "Zone", zoneName)
@@ -3767,6 +3780,16 @@ function MTH_BOOK_UpdateDetail()
 			if rankEntry.castTime and rankEntry.castTime ~= "" then MTH_BOOK_AddDetailKV(bottomLines, "Cast", rankEntry.castTime) end
 			if rankEntry.range and rankEntry.range ~= "" then MTH_BOOK_AddDetailKV(bottomLines, "Range", rankEntry.range) end
 			if rankEntry.school and rankEntry.school ~= "" then MTH_BOOK_AddDetailKV(bottomLines, "School", rankEntry.school) end
+			if rankEntry.id and type(HC_GetLiveSpellInfo) == "function" then
+				local liveSpell = HC_GetLiveSpellInfo(rankEntry.id)
+				if liveSpell then
+					table.insert(bottomLines, "")
+					table.insert(bottomLines, "Live (" .. tostring(liveSpell.source or "Client") .. ")")
+					if liveSpell.manaCost then MTH_BOOK_AddDetailKV(bottomLines, "Live Cost", liveSpell.manaCost) end
+					if liveSpell.castTime then MTH_BOOK_AddDetailKV(bottomLines, "Live Cast", liveSpell.castTime) end
+					if liveSpell.recoveryTime then MTH_BOOK_AddDetailKV(bottomLines, "Live CD", liveSpell.recoveryTime) end
+				end
+			end
 			table.insert(bottomLines, "")
 			table.insert(bottomLines, "Description")
 			table.insert(bottomLines, "  " .. tostring(rankEntry.description or "-"))
